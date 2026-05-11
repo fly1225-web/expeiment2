@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>割圆术动画演示｜正n边形逼近圆｜刘徽割圆术｜圆周率π可视化</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动干扰，但可以保留文字选择 */
+        }
+
+        body {
+            background: linear-gradient(145deg, #f5f2e8 0%, #e2dcca 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', system-ui, -apple-system, '思源黑体', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            margin: 0;
+        }
+
+        /* 主卡片 - 古风简约学术风格 */
+        .card {
+            max-width: 1100px;
+            width: 100%;
+            background: #fffef7;
+            border-radius: 56px 48px 64px 48px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(255, 250, 220, 0.8);
+            padding: 24px 28px 36px;
+            transition: all 0.2s;
+            border: 1px solid #ebe0c9;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3e2a1f, #b46f3a, #8b5a2b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+
+        .sub {
+            text-align: center;
+            color: #8b694a;
+            font-weight: 500;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eadbbe;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 6px;
+        }
+
+        /* 画布区域 + 控制面板布局 */
+        .demo-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+            margin: 20px 0 15px;
+        }
+
+        .canvas-container {
+            background: #fefaf0;
+            border-radius: 48px;
+            padding: 16px;
+            box-shadow: inset 0 0 0 2px #fff8ef, 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 28px;
+            background: #fdf8ed;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            height: auto;
+            cursor: pointer;
+        }
+
+        .info-panel {
+            flex: 1;
+            min-width: 240px;
+            background: #f9f3e6;
+            border-radius: 40px;
+            padding: 20px 20px;
+            box-shadow: inset 0 1px 4px #fff6e8, 0 8px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        .stat-box {
+            background: #fff7ed;
+            border-radius: 28px;
+            padding: 15px 20px;
+            margin-bottom: 24px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #aa7c56;
+            font-weight: 600;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #bc6f2c;
+            line-height: 1.2;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .small-stat {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #5e3f26;
+        }
+
+        .pi-approximation {
+            background: #e8ddcd;
+            border-radius: 28px;
+            padding: 12px 16px;
+            text-align: center;
+            margin: 16px 0;
+        }
+
+        .pi-value {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: monospace;
+            letter-spacing: 2px;
+            color: #c45c1a;
+        }
+
+        .error-value {
+            font-size: 0.9rem;
+            color: #9b6a41;
+        }
+
+        /* 滑块和按钮组 */
+        .control-group {
+            margin: 20px 0 16px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #fff1e2;
+            padding: 12px 18px;
+            border-radius: 60px;
+        }
+
+        .slider-label {
+            font-weight: 700;
+            color: #5a3c28;
+            min-width: 70px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #d9bc97;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #bc6f2c;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            border: 2px solid #ffedc4;
+        }
+
+        .n-value {
+            background: #e7cfb0;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: 800;
+            font-size: 1.3rem;
+            min-width: 80px;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            border: none;
+            background: #b48b5a;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.08s linear;
+            box-shadow: 0 3px 0 #6f4a2a;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #6f4a2a;
+        }
+
+        .btn-primary {
+            background: #be6a2c;
+            box-shadow: 0 3px 0 #7b431b;
+        }
+
+        .btn-reset {
+            background: #7f613f;
+            box-shadow: 0 3px 0 #553d22;
+        }
+
+        .footer-note {
+            font-size: 0.75rem;
+            text-align: center;
+            color: #b59272;
+            margin-top: 28px;
+            border-top: 1px dashed #e2cfb3;
+            padding-top: 18px;
+        }
+
+        @media (max-width: 760px) {
+            .card { padding: 18px; }
+            .stat-number { font-size: 1.6rem; }
+            .pi-value { font-size: 1.6rem; }
+            .btn { padding: 6px 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>📐 割圆术 · 正n边形逼近圆</h1>
+    <div style="text-align: center;"><span class="sub">刘徽割圆 · 极限思想 | 边数越多 → 多边形越接近圆 → π越精确</span></div>
+
+    <div class="demo-area">
+        <!-- canvas 绘图区 -->
+        <div class="canvas-container">
+            <canvas id="circleCanvas" width="550" height="550" style="width:100%; height:auto; max-width:550px; aspect-ratio:1/1">
+                您的浏览器不支持Canvas绘图
+            </canvas>
+        </div>
+
+        <!-- 右侧信息及控制 -->
+        <div class="info-panel">
+            <div class="stat-box">
+                <div class="stat-label">当前正多边形边数</div>
+                <div class="stat-number" id="sideCountDisplay">3</div>
+                <div class="small-stat">✂️ 边数越多，多边形越趋近圆</div>
+            </div>
+
+            <div class="pi-approximation">
+                <div class="stat-label">🔍 割圆术估算 π (周长法)</div>
+                <div class="pi-value" id="piApprox">3.00000</div>
+                <div class="error-value" id="piError">误差: --</div>
+                <div style="font-size: 0.7rem; margin-top: 6px;">π ≈ n × sin(π/n)  &nbsp; (n→∞)</div>
+            </div>
+
+            <div class="stat-box">
+                <div class="stat-label">📐 多边形周长 / 直径</div>
+                <div class="stat-number" id="perimeterRatio">—</div>
+                <div class="small-stat">理论圆周率 π ≈ 3.1415926535</div>
+            </div>
+
+            <!-- 滑块控制边数 -->
+            <div class="control-group">
+                <div class="slider-container">
+                    <span class="slider-label">📈 边数 n :</span>
+                    <input type="range" id="nSlider" min="3" max="180" step="1" value="6">
+                    <span class="n-value" id="nValueLabel">6</span>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="animateBtn">▶ 自动割圆 (边数递增)</button>
+                    <button class="btn" id="stopBtn">⏸️ 暂停</button>
+                    <button class="btn btn-reset" id="resetBtn">⟳ 重置为 n=3</button>
+                </div>
+                <div class="slider-container" style="margin-top: 10px;">
+                    <span class="slider-label" style="font-size:0.8rem;">⚡ 精确控制边数: </span>
+                    <button id="decN" style="background:#d9bc97; border:none; width:32px; border-radius:30px; font-weight:bold;">-</button>
+                    <span id="manualN" style="min-width: 50px; text-align:center; font-weight:800;">6</span>
+                    <button id="incN" style="background:#d9bc97; border:none; width:32px; border-radius:30px; font-weight:bold;">+</button>
+                </div>
+            </div>
+            <div class="footer-note" style="margin-top:12px;">
+                💡 原理: 圆内接正n边形周长随n增加而逼近圆周长 → π = 周长/直径。拖动滑块或「自动割圆」感受极限过程。
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        🧮 刘徽注《九章算术》：「割之弥细，所失弥少，割之又割，以至于不可割，则与圆合体而无所失矣。」
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ----- 配置参数 ------
+        const canvas = document.getElementById('circleCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 尺寸相关（固定分辨率 550x550，高dpi适应）
+        let width = 550;
+        let height = 550;
+        canvas.width = width;
+        canvas.height = height;
+        
+        // 几何参数: 圆心和半径 (留边距)
+        let centerX = width/2;
+        let centerY = height/2;
+        let radius = Math.min(width, height) * 0.42;  // 约 231px，保证不溢出
+        
+        // 当前边数
+        let currentN = 6;     // 初始6边形
+        let animationId = null;
+        let isAnimating = false;
+        let maxN = 180;        // 滑块上限180，足够展示逼近效果，性能流畅
+        
+        // DOM 元素绑定
+        const nSlider = document.getElementById('nSlider');
+        const nValueLabel = document.getElementById('nValueLabel');
+        const sideCountDisplay = document.getElementById('sideCountDisplay');
+        const piApproxSpan = document.getElementById('piApprox');
+        const piErrorSpan = document.getElementById('piError');
+        const perimeterRatioSpan = document.getElementById('perimeterRatio');
+        const animateBtn = document.getElementById('animateBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const decN = document.getElementById('decN');
+        const incN = document.getElementById('incN');
+        const manualNSpan = document.getElementById('manualN');
+        
+        // ========== 辅助函数 ==========
+        // 计算 π 近似值 (周长法): π_approx = n * sin(π/n)
+        function computePiApprox(n) {
+            if (n < 3) return 3;
+            // 使用高精度三角函数: π = n * sin(π/n)
+            const rad = Math.PI / n;
+            const approx = n * Math.sin(rad);
+            return approx;
+        }
+        
+        // 计算多边形周长与直径比值 (同π近似)
+        // 更直观显示: 实际圆周率 = 周长 / (2R) = n * 边长 / (2R) = n * (2R sin(π/n)) / (2R) = n sin(π/n)
+        function getPerimeterRatio(n) {
+            return computePiApprox(n);
+        }
+        
+        // 更新所有统计文本
+        function updateStats(n) {
+            const piVal = computePiApprox(n);
+            const realPi = Math.PI;
+            const errorAbs = Math.abs(piVal - realPi);
+            const errorPercent = (errorAbs / realPi * 100).toFixed(5);
+            
+            piApproxSpan.innerText = piVal.toFixed(8);
+            piErrorSpan.innerHTML = `误差: ±${errorAbs.toFixed(8)}  (相对 ${errorPercent}%)`;
+            perimeterRatioSpan.innerText = piVal.toFixed(8);
+            sideCountDisplay.innerText = n;
+            nValueLabel.innerText = n;
+            if (nSlider) nSlider.value = n;
+            manualNSpan.innerText = n;
+        }
+        
+        // 核心绘图函数：绘制圆和内接正n边形
+        function drawPolygonAndCircle(n) {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+            
+            // 1. 绘制浅色参考坐标网格 (极浅辅助线)
+            ctx.save();
+            ctx.beginPath();
+            ctx.strokeStyle = "#e7dbbc";
+            ctx.lineWidth = 1;
+            for (let r = radius * 0.5; r <= radius + 5; r += radius * 0.25) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // 绘制十字轴线
+            ctx.beginPath();
+            ctx.moveTo(centerX - radius - 8, centerY);
+            ctx.lineTo(centerX + radius + 8, centerY);
+            ctx.moveTo(centerX, centerY - radius - 8);
+            ctx.lineTo(centerX, centerY + radius + 8);
+            ctx.strokeStyle = "#e2cfb0";
+            ctx.stroke();
+            
+            // 2. 绘制圆 (主圆，细腻轮廓)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = "#c28a5c";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([8, 8]);
+            ctx.stroke();
+            ctx.setLineDash([]); // 恢复实线用于多边形
+            
+            // 3. 绘制正n边形顶点和边线
+            if (n >= 3) {
+                const vertices = [];
+                const angleStep = (Math.PI * 2) / n;
+                // 第一个顶点从 -PI/2 开始让多边形一个顶点朝上，更符合传统审美（也可以调整偏移）
+                // 为让美观，偏移 -Math.PI/2 让一个顶点处于正上方（传统对称）
+                const startAngle = -Math.PI / 2;  
+                
+                for (let i = 0; i < n; i++) {
+                    const angle = startAngle + i * angleStep;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    vertices.push({x, y});
+                }
+                
+                // 绘制填充半透明面 (浅红/金色梯度效果)
+                ctx.beginPath();
+                ctx.moveTo(vertices[0].x, vertices[0].y);
+                for (let i = 1; i < vertices.length; i++) {
+                    ctx.lineTo(vertices[i].x, vertices[i].y);
+                }
+                ctx.closePath();
+                ctx.fillStyle = "rgba(210, 150, 75, 0.18)";
+                ctx.fill();
+                ctx.strokeStyle = "#cd7a32";
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+                
+                // 绘制顶点圆点 (增强可视性)
+                for (let i = 0; i < vertices.length; i++) {
+                    ctx.beginPath();
+                    ctx.arc(vertices[i].x, vertices[i].y, 4, 0, 2 * Math.PI);
+                    ctx.fillStyle = "#e28743";
+                    ctx.shadowBlur = 0;
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(vertices[i].x, vertices[i].y, 2, 0, 2 * Math.PI);
+                    ctx.fillStyle = "#fff3cf";
+                    ctx.fill();
+                }
+                
+                // 额外用虚线标注半径线（可选，突出多边形与外接圆）
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(vertices[0].x, vertices[0].y);
+                ctx.strokeStyle = "#d8bc8c";
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 6]);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(vertices[Math.floor(n/2)]?.x || vertices[0].x, vertices[Math.floor(n/2)]?.y || vertices[0].y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // 绘制圆心点
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 5, 0, 2 * Math.PI);
+            ctx.fillStyle = "#c28547";
+            ctx.shadowBlur = 3;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 2, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ffefcf";
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // 动态注释: 标尺文字
+            ctx.font = "bold 14px 'Segoe UI', '楷体', 'KaiTi'";
+            ctx.fillStyle = "#946b42";
+            ctx.shadowBlur = 0;
+            ctx.fillText(`正${n}边形 · 内接于圆`, centerX - 60, centerY - radius - 12);
+            ctx.font = "12px monospace";
+            ctx.fillStyle = "#b87d48";
+            ctx.fillText(`n = ${n}`, centerX + radius - 40, centerY - radius/2);
+            
+            // 显示当前pi近似简短提示
+            const piShort = computePiApprox(n).toFixed(6);
+            ctx.font = "500 14px 'Segoe UI'";
+            ctx.fillStyle = "#c0692c";
+            ctx.fillText(`π ≈ ${piShort}`, centerX + radius - 70, centerY + radius - 12);
+        }
+        
+        // 重绘入口 (同时更新统计和画面)
+        function refresh(n) {
+            // 边界限制
+            n = Math.min(maxN, Math.max(3, Math.floor(n)));
+            if (n !== currentN) {
+                currentN = n;
+            }
+            updateStats(currentN);
+            drawPolygonAndCircle(currentN);
+            // 同步滑块的值
+            if (nSlider && parseInt(nSlider.value) !== currentN) nSlider.value = currentN;
+            if (nValueLabel) nValueLabel.innerText = currentN;
+            if (manualNSpan) manualNSpan.innerText = currentN;
+        }
+        
+        // 设置边数 (外部调用)
+        function setSideCount(n, fromSlider = false) {
+            let newN = Math.min(maxN, Math.max(3, Math.floor(n)));
+            if (isNaN(newN)) newN = 3;
+            if (newN !== currentN) {
+                currentN = newN;
+                refresh(currentN);
+            } else {
+                // 相同n，可能仅重新绘图
+                drawPolygonAndCircle(currentN);
+                updateStats(currentN);
+            }
+            if (nSlider && !fromSlider) nSlider.value = currentN;
+        }
+        
+        // 自动割圆动画: 递增n，直到maxN
+        function startAnimation() {
+            if (isAnimating) return;
+            isAnimating = true;
+            if (animationId) cancelAnimationFrame(animationId);
+            
+            // 防止递增过快，采用累加 每帧增加 0.6? 为了提高流畅感，使用时间累积或者清晰逐帧步进
+            // 使用setInterval不是很平滑，但适用于每秒30步；但用 requestAnimationFrame 控制时间差更自然。
+            let lastTimestamp = 0;
+            let stepInterval = 60;  // 毫秒增加一次
+            let lastAddTime = 0;
+            
+            function animateStep(now) {
+                if (!isAnimating) {
+                    animationId = null;
+                    return;
+                }
+                if (!lastAddTime) lastAddTime = now;
+                const elapsed = now - lastAddTime;
+                if (elapsed >= stepInterval) {
+                    // 增加边数
+                    let nextN = currentN + 1;
+                    if (nextN > maxN) {
+                        // 达到最大边数，停止动画
+                        stopAnimation();
+                        return;
+                    }
+                    setSideCount(nextN);
+                    lastAddTime = now;
+                }
+                animationId = requestAnimationFrame(animateStep);
+            }
+            
+            // 取消之前的ID
+            if (animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(animateStep);
+        }
+        
+        function stopAnimation() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            isAnimating = false;
+        }
+        
+        function resetToTriangle() {
+            stopAnimation();
+            setSideCount(3);
+        }
+        
+        // 手动增减
+        function incrementN() {
+            stopAnimation();
+            const newVal = currentN + 1;
+            if (newVal <= maxN) setSideCount(newVal);
+            else setSideCount(maxN);
+        }
+        
+        function decrementN() {
+            stopAnimation();
+            const newVal = currentN - 1;
+            if (newVal >= 3) setSideCount(newVal);
+            else setSideCount(3);
+        }
+        
+        // 监听滑块事件
+        function bindEvents() {
+            nSlider.addEventListener('input', (e) => {
+                stopAnimation();
+                let val = parseInt(e.target.value, 10);
+                if (isNaN(val)) val = 6;
+                setSideCount(val, true);
+            });
+            
+            animateBtn.addEventListener('click', () => {
+                if (isAnimating) {
+                    // 如果已经在动画，先停止再开始（重置速度）
+                    stopAnimation();
+                }
+                startAnimation();
+            });
+            
+            stopBtn.addEventListener('click', () => {
+                stopAnimation();
+            });
+            
+            resetBtn.addEventListener('click', () => {
+                stopAnimation();
+                resetToTriangle();
+            });
+            
+            decN.addEventListener('click', () => {
+                stopAnimation();
+                decrementN();
+            });
+            
+            incN.addEventListener('click', () => {
+                stopAnimation();
+                incrementN();
+            });
+            
+            // 窗口resize时重新计算画布适应: 保持固定尺寸，但可以稍微自适应背景，无需重设半径，只需重绘
+            window.addEventListener('resize', () => {
+                // 由于canvas宽高是固定像素, 无影响但为了重绘清晰度可重绘
+                drawPolygonAndCircle(currentN);
+            });
+        }
+        
+        // 可选: 添加一个小tooltip: 显示边数对应的π精确值效果
+        function init() {
+            // 修正半径保证画布美观
+            radius = Math.min(width, height) * 0.41;
+            centerX = width/2;
+            centerY = height/2;
+            bindEvents();
+            setSideCount(6);   // 初始6边形，显示正六边形及比较
+            // 额外添加边框修正初始同步
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
